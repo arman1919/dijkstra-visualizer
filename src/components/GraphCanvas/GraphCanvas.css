@@ -1,0 +1,172 @@
+/* ========================================
+   Graph Canvas SVG Styles
+   ======================================== */
+
+.graph-svg {
+    width: 100%;
+    max-width: 750px;
+    height: auto;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(99, 102, 241, 0.1);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* ---- Edges ---- */
+
+.graph-edge {
+    stroke-width: 2.5;
+    transition: stroke 0.3s ease, stroke-width 0.3s ease;
+}
+
+.graph-edge-default {
+    stroke: rgba(100, 116, 139, 0.3);
+}
+
+.graph-edge-visited {
+    stroke: rgba(99, 102, 241, 0.45);
+    stroke-width: 2.5;
+}
+
+.graph-edge-updating {
+    stroke: #fbbf24;
+    stroke-width: 3.5;
+    stroke-dasharray: 8 4;
+    animation: dash-move 0.6s linear infinite;
+}
+
+.graph-edge-path {
+    stroke: #f59e0b;
+    stroke-width: 4;
+}
+
+@keyframes dash-move {
+    to {
+        stroke-dashoffset: -24;
+    }
+}
+
+/* Edge weight labels */
+
+.edge-weight {
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    transition: fill 0.3s ease;
+}
+
+.edge-weight-dim {
+    fill: rgba(148, 163, 184, 0.35);
+}
+
+.edge-weight-active {
+    fill: #cbd5e1;
+}
+
+/* ---- Nodes ---- */
+
+.graph-node-group {
+    transition: transform 0.1s ease;
+}
+
+.graph-node-circle {
+    stroke-width: 2.5;
+    transition: fill 0.3s ease, stroke 0.3s ease;
+}
+
+/* Default (unvisited) node */
+.graph-node-circle.graph-node-default {
+    fill: #1e293b;
+    stroke: #475569;
+}
+
+/* Start node */
+.graph-node-circle.graph-node-start {
+    fill: rgba(34, 211, 238, 0.15);
+    stroke: #22d3ee;
+    stroke-width: 3;
+}
+
+/* End/target node */
+.graph-node-circle.graph-node-end {
+    fill: rgba(244, 114, 182, 0.15);
+    stroke: #f472b6;
+    stroke-width: 3;
+}
+
+/* Currently processing node */
+.graph-node-circle.graph-node-current {
+    fill: rgba(251, 191, 36, 0.2);
+    stroke: #fbbf24;
+    stroke-width: 3;
+}
+
+/* Visited node */
+.graph-node-circle.graph-node-visited {
+    fill: rgba(99, 102, 241, 0.2);
+    stroke: #818cf8;
+    stroke-width: 2.5;
+}
+
+/* Shortest path node */
+.graph-node-circle.graph-node-path {
+    fill: rgba(245, 158, 11, 0.25);
+    stroke: #f59e0b;
+    stroke-width: 3;
+}
+
+/* Node outer glow ring */
+.node-glow {
+    fill: none;
+    stroke-width: 2;
+    opacity: 0.4;
+}
+
+.node-glow.graph-node-current {
+    stroke: #fbbf24;
+    animation: pulse-glow 1.2s ease-in-out infinite;
+}
+
+.node-glow.graph-node-path {
+    stroke: #f59e0b;
+    animation: pulse-glow 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+
+    0%,
+    100% {
+        opacity: 0.2;
+        r: 28;
+    }
+
+    50% {
+        opacity: 0.5;
+        r: 32;
+    }
+}
+
+/* Node label (letter) */
+.node-label {
+    font-size: 14px;
+    font-weight: 700;
+    fill: #e2e8f0;
+    font-family: 'Inter', sans-serif;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Distance badge */
+.dist-badge-bg {
+    fill: rgba(15, 23, 42, 0.85);
+    stroke: rgba(99, 102, 241, 0.2);
+    stroke-width: 1;
+}
+
+.dist-badge-text {
+    font-size: 10px;
+    font-weight: 600;
+    fill: #a5b4fc;
+    font-family: 'Inter', monospace;
+    pointer-events: none;
+}

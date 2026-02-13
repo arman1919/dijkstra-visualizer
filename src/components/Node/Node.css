@@ -1,0 +1,128 @@
+/* Base node cell */
+.node {
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(136, 146, 176, 0.15);
+  display: inline-block;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+  border-radius: 3px;
+}
+
+.node:hover {
+  background-color: rgba(136, 146, 176, 0.25);
+}
+
+/* Start node */
+.node-start {
+  background-color: #22d3ee;
+  border-color: #22d3ee;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
+  animation: pulse-start 2s ease-in-out infinite;
+}
+
+/* Finish node */
+.node-finish {
+  background-color: #f472b6;
+  border-color: #f472b6;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.6);
+  animation: pulse-finish 2s ease-in-out infinite;
+}
+
+/* Wall node */
+.node-wall {
+  background-color: #334155;
+  border-color: #475569;
+  border-radius: 4px;
+  animation: wall-pop 0.2s ease-out;
+}
+
+/* Visited node animation */
+.node-visited {
+  animation: visited-wave 0.5s ease-out forwards;
+}
+
+/* Shortest path node animation */
+.node-shortest-path {
+  animation: shortest-path-glow 0.5s ease-out forwards;
+}
+
+/* --- Keyframes --- */
+
+@keyframes pulse-start {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(34, 211, 238, 0.4);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(34, 211, 238, 0.7);
+    transform: scale(1.1);
+  }
+}
+
+@keyframes pulse-finish {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(244, 114, 182, 0.4);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(244, 114, 182, 0.7);
+    transform: scale(1.1);
+  }
+}
+
+@keyframes wall-pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes visited-wave {
+  0% {
+    transform: scale(0.3);
+    background-color: #6366f1;
+    border-radius: 50%;
+  }
+  50% {
+    transform: scale(1.2);
+    background-color: #818cf8;
+    border-radius: 50%;
+  }
+  75% {
+    transform: scale(1.05);
+    background-color: #6366f1;
+  }
+  100% {
+    transform: scale(1);
+    background-color: #4f46e5;
+    border-radius: 3px;
+  }
+}
+
+@keyframes shortest-path-glow {
+  0% {
+    transform: scale(0.6);
+    background-color: #fbbf24;
+  }
+  50% {
+    transform: scale(1.3);
+    background-color: #f59e0b;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.7);
+  }
+  100% {
+    transform: scale(1);
+    background-color: #f59e0b;
+    border-radius: 3px;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+  }
+}
