@@ -47,6 +47,12 @@ export default function GraphVisualizer() {
             ? { from: step.currentNode, to: step.neighborNode }
             : null;
 
+    const isFinished = steps.length > 0 && currentStepIdx === steps.length - 1;
+    const finalStep = isFinished ? steps[steps.length - 1] : null;
+    const finalCost = finalStep?.shortestPath ? finalStep.distances[endNode] : '∞';
+
+
+
 
     // --- Controls ---
 
@@ -271,6 +277,40 @@ export default function GraphVisualizer() {
                         onNodeDrag={handleNodeDrag}
                         onNodeClick={handleNodeClick}
                     />
+                    {isFinished && (
+                        <div className="gv-summary-overlay">
+                            <h3 className="gv-summary-title">Execution Complete</h3>
+                            <div className="gv-summary-grid">
+                                <div className="gv-summary-item">
+                                    <span className="gv-summary-label">Total Cost</span>
+                                    <span className="gv-summary-value">{finalCost}</span>
+                                </div>
+                                <div className="gv-summary-item">
+                                    <span className="gv-summary-label">Steps Taken</span>
+                                    <span className="gv-summary-value">{steps.length}</span>
+                                </div>
+                                <div className="gv-summary-item">
+                                    <span className="gv-summary-label">Visited Nodes</span>
+                                    <span className="gv-summary-value">{finalStep?.visited.size ?? 0}</span>
+                                </div>
+                            </div>
+                            <div className="gv-summary-path">
+                                <span className="gv-summary-label">Shortest Path Sequence:</span>
+                                <div className="gv-summary-path-val">
+                                    {finalStep?.shortestPath ? (
+                                        finalStep.shortestPath.map((node, idx) => (
+                                            <span key={idx}>
+                                                <span className="gv-path-node">{node}</span>
+                                                {idx < finalStep.shortestPath!.length - 1 && <span className="gv-path-arrow">→</span>}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <span className="gv-path-none">No path found to target</span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Side panel: step info + distance table */}

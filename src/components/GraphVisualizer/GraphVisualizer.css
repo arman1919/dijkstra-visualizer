@@ -1,6 +1,8 @@
 /* ========================================
    Graph Visualizer — Layout & Styles
    ======================================== */
+@import './GraphVisualizerSummary.css';
+
 
 .gv-container {
     min-height: 100vh;
@@ -11,6 +13,9 @@
     align-items: center;
     padding: 0 16px;
 }
+
+
+
 
 /* ---- Header ---- */
 

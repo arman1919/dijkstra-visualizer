@@ -214,75 +214,147 @@ export function getDefaultGraph(): Graph {
 }
 
 /**
- * Generates a random connected graph with nodeCount nodes.
- * Ensures connectivity via a random spanning tree, then adds extra edges.
- * canvasWidth/canvasHeight define the area for node placement.
+ * Generates a "beautiful" random graph.
+ * Uses a grid-based jitter layout to ensure uniform node spacing.
+ * Connects nodes primarily to their nearest neighbors to avoid messy long edges.
  */
 export function generateRandomGraph(
   nodeCount: number = 10,
   canvasWidth: number = 900,
   canvasHeight: number = 600
 ): Graph {
-  const PADDING = 50;
-  const MIN_DIST = 80;
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const count = Math.max(3, Math.min(nodeCount, 26));
-
-  // Place nodes with minimum distance between them
   const nodes: GraphNode[] = [];
-  let attempts = 0;
-  while (nodes.length < count && attempts < 2000) {
-    const x = PADDING + Math.random() * (canvasWidth - 2 * PADDING);
-    const y = PADDING + Math.random() * (canvasHeight - 2 * PADDING);
-    const tooClose = nodes.some((n) => {
-      const dx = n.x - x;
-      const dy = n.y - y;
-      return Math.sqrt(dx * dx + dy * dy) < MIN_DIST;
-    });
-    if (!tooClose) {
-      nodes.push({ id: letters[nodes.length], x: Math.round(x), y: Math.round(y) });
+
+  // 1. Grid-based layout for uniform distribution
+  // Calculate grid dimensions
+  const aspectRatio = canvasWidth / canvasHeight;
+  const cols = Math.ceil(Math.sqrt(count * aspectRatio));
+  const rows = Math.ceil(count / cols);
+
+  const cellW = canvasWidth / cols;
+  const cellH = canvasHeight / rows;
+
+  // Generate all possible cell indices
+  const cellIndices: { r: number; c: number }[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      cellIndices.push({ r, c });
     }
-    attempts++;
   }
 
-  // Fill remaining nodes if placement failed (fallback grid)
-  while (nodes.length < count) {
-    const idx = nodes.length;
-    const cols = Math.ceil(Math.sqrt(count));
-    const row = Math.floor(idx / cols);
-    const col = idx % cols;
+  // Shuffle cells to pick random positions (if cells > count)
+  for (let i = cellIndices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cellIndices[i], cellIndices[j]] = [cellIndices[j], cellIndices[i]];
+  }
+
+  // Place nodes
+  for (let i = 0; i < count; i++) {
+    const { r, c } = cellIndices[i];
+    // Center of cell
+    const cx = c * cellW + cellW / 2;
+    const cy = r * cellH + cellH / 2;
+
+    // Add randomness (jitter), but keep within cell padding
+    const jitterX = (Math.random() - 0.5) * (cellW * 0.6);
+    const jitterY = (Math.random() - 0.5) * (cellH * 0.6);
+
     nodes.push({
-      id: letters[idx],
-      x: PADDING + col * ((canvasWidth - 2 * PADDING) / cols),
-      y: PADDING + row * ((canvasHeight - 2 * PADDING) / Math.ceil(count / cols)),
+      id: letters[i],
+      x: Math.round(cx + jitterX),
+      y: Math.round(cy + jitterY),
     });
   }
 
+  // 2. Connect nodes (Edges)
+  // We prefer short edges.
   const edges: GraphEdge[] = [];
   const edgeSet = new Set<string>();
 
-  const addEdge = (from: string, to: string) => {
-    const key = [from, to].sort().join('-');
-    if (!edgeSet.has(key) && from !== to) {
+  const addEdge = (u: GraphNode, v: GraphNode) => {
+    const key = [u.id, v.id].sort().join('-');
+    if (!edgeSet.has(key) && u.id !== v.id) {
       edgeSet.add(key);
-      const weight = Math.floor(Math.random() * 20) + 1;
-      edges.push({ from, to, weight });
+      // Weight largely proportional to distance, with some noise
+      const dist = Math.sqrt(Math.pow(u.x - v.x, 2) + Math.pow(u.y - v.y, 2));
+      const weight = Math.floor(dist / 15) + Math.floor(Math.random() * 5);
+      edges.push({ from: u.id, to: v.id, weight: Math.max(1, weight) });
     }
   };
 
-  // Build a random spanning tree to guarantee connectivity
-  const shuffled = [...nodes].sort(() => Math.random() - 0.5);
-  for (let i = 1; i < shuffled.length; i++) {
-    const connectTo = shuffled[Math.floor(Math.random() * i)];
-    addEdge(shuffled[i].id, connectTo.id);
+  // Helper: Get distance between nodes
+  const getDist = (a: GraphNode, b: GraphNode) =>
+    Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2);
+
+  // Strategy: 
+  // - Guarantee connectivity: Connect each node to its defined "grid neighbors" if they exist
+  // - Or simply: Connect each node to its k nearest neighbors. 
+
+  // Let's use k-nearest neighbors + Minimum Spanning Tree (MST) ensure connectivity without visual clutter.
+
+  // A simple robust approach: 
+  // 1. Calculate all pairwise distances.
+  // 2. Sort pairs by distance.
+  // 3. Use Kruskal's -like approach to add edges until graph is connected.
+  // 4. Add a few more short edges to create cycles (loops).
+
+  const allPairs: { u: GraphNode; v: GraphNode; d: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    for (let j = i + 1; j < count; j++) {
+      allPairs.push({
+        u: nodes[i],
+        v: nodes[j],
+        d: getDist(nodes[i], nodes[j])
+      });
+    }
   }
 
-  // Add extra random edges (roughly 1.5x the node count)
-  const extraEdges = Math.floor(count * 1.5);
-  for (let i = 0; i < extraEdges; i++) {
-    const a = nodes[Math.floor(Math.random() * count)];
-    const b = nodes[Math.floor(Math.random() * count)];
-    addEdge(a.id, b.id);
+  // Sort by shortest distance first
+  allPairs.sort((a, b) => a.d - b.d);
+
+  // Components for Union-Find to track connectivity
+  const parent: Record<string, string> = {};
+  nodes.forEach(n => parent[n.id] = n.id);
+
+  const find = (id: string): string => {
+    if (parent[id] !== id) parent[id] = find(parent[id]);
+    return parent[id];
+  };
+
+  const union = (id1: string, id2: string) => {
+    parent[find(id1)] = find(id2);
+  };
+
+  // Pass 1: Add edges to ensure connectivity (MST)
+  let edgesCount = 0;
+  for (const pair of allPairs) {
+    if (find(pair.u.id) !== find(pair.v.id)) {
+      union(pair.u.id, pair.v.id);
+      addEdge(pair.u, pair.v);
+      edgesCount++;
+    }
+  }
+
+  // Pass 2: Add extra edges for alternative paths (cycles)
+  // Only consider relatively short edges to avoid cross-map jumps
+  // We take the top X% of closest pairs that aren't already added
+  const extraEdgesToAdd = Math.floor(count * 0.5); // Add 50% more edges
+  let addedExtra = 0;
+
+  for (const pair of allPairs) {
+    if (addedExtra >= extraEdgesToAdd) break;
+
+    // Check if edge roughly already exists or if it's too long compared to avg?
+    // Actually simplicity is better: just take next shortest available edges.
+    const key = [pair.u.id, pair.v.id].sort().join('-');
+    if (!edgeSet.has(key)) {
+      // Logic to avoid very sharp triangles or overlapping lines (heuristics)
+      // For now, just adding next shortest is usually visually fine.
+      addEdge(pair.u, pair.v);
+      addedExtra++;
+    }
   }
 
   return { nodes, edges };
