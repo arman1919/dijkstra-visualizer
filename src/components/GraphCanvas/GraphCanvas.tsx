@@ -100,6 +100,7 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
 }) => {
     const svgRef = React.useRef<SVGSVGElement>(null);
     const draggingRef = React.useRef<string | null>(null);
+    const offsetRef = React.useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
     // Node position lookup
     const nodeMap = React.useMemo(() => {
@@ -112,15 +113,42 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
     const handleMouseDown = (e: React.MouseEvent, id: string) => {
         e.preventDefault();
         draggingRef.current = id;
+
+        if (!svgRef.current) return;
+        const svg = svgRef.current;
+        const pt = svg.createSVGPoint();
+        pt.x = e.clientX;
+        pt.y = e.clientY;
+
+        const screenCTM = svg.getScreenCTM();
+        if (screenCTM) {
+            const svgP = pt.matrixTransform(screenCTM.inverse());
+            const node = nodeMap[id];
+            if (node) {
+                offsetRef.current = {
+                    x: svgP.x - node.x,
+                    y: svgP.y - node.y
+                };
+            }
+        }
     };
 
     const handleMouseMove = (e: React.MouseEvent) => {
         if (!draggingRef.current || !svgRef.current) return;
         const svg = svgRef.current;
-        const rect = svg.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        onNodeDrag(draggingRef.current, x, y);
+        const pt = svg.createSVGPoint();
+        pt.x = e.clientX;
+        pt.y = e.clientY;
+
+        const screenCTM = svg.getScreenCTM();
+        if (screenCTM) {
+            const svgP = pt.matrixTransform(screenCTM.inverse());
+            onNodeDrag(
+                draggingRef.current,
+                svgP.x - offsetRef.current.x,
+                svgP.y - offsetRef.current.y
+            );
+        }
     };
 
     const handleMouseUp = () => {

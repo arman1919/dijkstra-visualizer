@@ -13,11 +13,21 @@ export default function GraphVisualizer() {
     const [startNode, setStartNode] = useState('B');
     const [endNode, setEndNode] = useState('K');
 
-    // Algorithm animation state
-    const [steps, setSteps] = useState<DijkstraStep[]>([]);
-    const [currentStepIdx, setCurrentStepIdx] = useState(-1);
-    const [isPlaying, setIsPlaying] = useState(false);
+    const [algo, setAlgo] = useState<{
+        steps: DijkstraStep[];
+        currentIdx: number;
+        isPlaying: boolean;
+    }>({ steps: [], currentIdx: -1, isPlaying: false });
+    const { steps, currentIdx: currentStepIdx, isPlaying } = algo;
+
     const [speed, setSpeed] = useState<SpeedKey>('medium');
+
+    const setCurrentStepIdx = (i: number | ((p: number) => number)) => setAlgo(prev => ({
+        ...prev,
+        currentIdx: typeof i === 'function' ? i(prev.currentIdx) : i
+    }));
+    const setIsPlaying = (p: boolean) => setAlgo(prev => ({ ...prev, isPlaying: p }));
+
     const intervalRef = useRef<number | null>(null);
 
     // Selection mode for start/end
@@ -41,15 +51,19 @@ export default function GraphVisualizer() {
     const visitedNodes = step?.visited ?? new Set<string>();
     const currentNodeId = step?.type === 'visit' ? step.currentNode : null;
     const distances = step?.distances ?? {};
-    const shortestPath = step?.shortestPath ?? null;
+
+    const isFinished = steps.length > 0 && currentStepIdx === steps.length - 1;
+    const finalStep = steps.length > 0 ? steps[steps.length - 1] : null;
+
+    // Use final path if finished to prevent gaps during tiny state sync delays
+    const shortestPath = isFinished ? (finalStep?.shortestPath ?? null) : (step?.shortestPath ?? null);
+
+    const finalCost = isFinished && finalStep?.shortestPath ? finalStep.distances[endNode] : '∞';
+
     const updatingEdge =
         step?.type === 'update' && step.neighborNode
             ? { from: step.currentNode, to: step.neighborNode }
             : null;
-
-    const isFinished = steps.length > 0 && currentStepIdx === steps.length - 1;
-    const finalStep = isFinished ? steps[steps.length - 1] : null;
-    const finalCost = finalStep?.shortestPath ? finalStep.distances[endNode] : '∞';
 
 
 
@@ -60,13 +74,11 @@ export default function GraphVisualizer() {
         if (steps.length === 0) {
             // Run and then play
             const allSteps = dijkstraSteps({ nodes, edges }, startNode, endNode);
-            setSteps(allSteps);
-            setCurrentStepIdx(0);
-            setIsPlaying(true);
+            setAlgo(prev => ({ ...prev, steps: allSteps, currentIdx: 0, isPlaying: true }));
             return;
         }
         setIsPlaying(true);
-    }, [steps, nodes, edges, startNode, endNode]);
+    }, [steps.length, nodes, edges, startNode, endNode]);
 
     const pause = useCallback(() => {
         setIsPlaying(false);
@@ -75,22 +87,19 @@ export default function GraphVisualizer() {
     const stepForward = useCallback(() => {
         if (steps.length === 0) {
             const allSteps = dijkstraSteps({ nodes, edges }, startNode, endNode);
-            setSteps(allSteps);
-            setCurrentStepIdx(0);
+            setAlgo(prev => ({ ...prev, steps: allSteps, currentIdx: 0 }));
             return;
         }
         setCurrentStepIdx((prev) => Math.min(prev + 1, steps.length - 1));
-    }, [steps, nodes, edges, startNode, endNode]);
+    }, [steps.length, nodes, edges, startNode, endNode]);
 
     const stepBack = useCallback(() => {
         setCurrentStepIdx((prev) => Math.max(prev - 1, 0));
     }, []);
 
     const reset = useCallback(() => {
-        setIsPlaying(false);
         if (intervalRef.current) clearInterval(intervalRef.current);
-        setSteps([]);
-        setCurrentStepIdx(-1);
+        setAlgo({ steps: [], currentIdx: -1, isPlaying: false });
     }, []);
 
     // Generate random graph
@@ -136,11 +145,40 @@ export default function GraphVisualizer() {
         };
     }, [isPlaying, speed, steps.length]);
 
+    // Auto-recalculate shortest path if graph changes while in finished state
+    useEffect(() => {
+        if (isFinished && !isPlaying) {
+            const allSteps = dijkstraSteps({ nodes, edges }, startNode, endNode);
+            setAlgo(prev => ({ ...prev, steps: allSteps, currentIdx: allSteps.length - 1 }));
+        }
+    }, [nodes, edges, isFinished, isPlaying, startNode, endNode]);
+
     // Node drag handler
     const handleNodeDrag = useCallback((id: string, x: number, y: number) => {
-        setNodes((prev) =>
-            prev.map((n) => (n.id === id ? { ...n, x, y } : n))
-        );
+        setNodes((prevNodes) => {
+            const nextNodes = prevNodes.map((n) => (n.id === id ? { ...n, x, y } : n));
+
+            // Update weights of edges connected to the moving node
+            setEdges((prevEdges) =>
+                prevEdges.map((e) => {
+                    if (e.from === id || e.to === id) {
+                        const otherId = e.from === id ? e.to : e.from;
+                        const otherNode = nextNodes.find((n) => n.id === otherId);
+                        if (otherNode) {
+                            const dx = x - otherNode.x;
+                            const dy = y - otherNode.y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            // Using a factor of 25 for readable weights
+                            const newWeight = Math.max(1, Math.round(dist / 25));
+                            return { ...e, weight: newWeight };
+                        }
+                    }
+                    return e;
+                })
+            );
+
+            return nextNodes;
+        });
     }, []);
 
     // Node click handler (for selecting start/end)
@@ -168,10 +206,10 @@ export default function GraphVisualizer() {
             <header className="gv-header">
                 <h1 className="gv-title">
                     <span className="gv-title-icon">◈</span>
-                    Dijkstra's Algorithm Visualizer
+                    Դեյքստրայի ալգորիթմի վիզուալիզատոր
                 </h1>
                 <p className="gv-subtitle">
-                    Interactive graph pathfinding with step-by-step animation
+                    ինտերակտիվ գրաֆի կարճագույն ուղու որոնում քայլ առ քայլ անիմացիայով
                 </p>
             </header>
 
@@ -180,11 +218,11 @@ export default function GraphVisualizer() {
                 <div className="gv-controls-group">
                     {!isPlaying ? (
                         <button className="gv-btn gv-btn-primary" onClick={play}>
-                            ▶ Play
+                            ▶ Սկսել
                         </button>
                     ) : (
                         <button className="gv-btn gv-btn-warning" onClick={pause}>
-                            ⏸ Pause
+                            ⏸ Դադար
                         </button>
                     )}
                     <button
@@ -192,27 +230,27 @@ export default function GraphVisualizer() {
                         onClick={stepBack}
                         disabled={currentStepIdx <= 0}
                     >
-                        ◀ Back
+                        ◀ Հետ
                     </button>
                     <button
                         className="gv-btn gv-btn-secondary"
                         onClick={stepForward}
                         disabled={currentStepIdx >= steps.length - 1 && steps.length > 0}
                     >
-                        Next ▶
+                        Առաջ ▶
                     </button>
                     <button className="gv-btn gv-btn-ghost" onClick={reset}>
-                        ↺ Reset
+                        ↺ Վերասկսել
                     </button>
                     <div className="gv-divider" />
                     <button className="gv-btn gv-btn-accent" onClick={randomize}>
-                        🎲 Random Graph
+                        🎲 Պատահական գրաֆ
                     </button>
                     <button className="gv-btn gv-btn-ghost" onClick={loadDefault}>
-                        📋 Default
+                        📋 Սկզբնական
                     </button>
                     <div className="gv-node-count">
-                        <label>Nodes: <strong>{nodeCount}</strong></label>
+                        <label>Հանգույցներ: <strong>{nodeCount}</strong></label>
                         <input
                             type="range"
                             min={3}
@@ -226,14 +264,14 @@ export default function GraphVisualizer() {
 
                 {/* Speed */}
                 <div className="gv-speed">
-                    <span className="gv-speed-label">Speed:</span>
+                    <span className="gv-speed-label">Արագություն:</span>
                     {(Object.keys(SPEED_OPTIONS) as SpeedKey[]).map((key) => (
                         <button
                             key={key}
                             className={`gv-speed-btn ${speed === key ? 'gv-speed-active' : ''}`}
                             onClick={() => setSpeed(key)}
                         >
-                            {key.charAt(0).toUpperCase() + key.slice(1)}
+                            {key === 'fast' ? 'Արագ' : key === 'medium' ? 'Միջին' : 'Դանդաղ'}
                         </button>
                     ))}
                 </div>
@@ -244,17 +282,17 @@ export default function GraphVisualizer() {
                         className={`gv-sel-btn gv-sel-start ${selectMode === 'start' ? 'gv-sel-active' : ''}`}
                         onClick={() => setSelectMode(selectMode === 'start' ? null : 'start')}
                     >
-                        Start: <strong>{startNode}</strong>
+                        Սկիզբ: <strong>{startNode}</strong>
                     </button>
                     <button
                         className={`gv-sel-btn gv-sel-end ${selectMode === 'end' ? 'gv-sel-active' : ''}`}
                         onClick={() => setSelectMode(selectMode === 'end' ? null : 'end')}
                     >
-                        End: <strong>{endNode}</strong>
+                        Վերջ: <strong>{endNode}</strong>
                     </button>
                     {selectMode && (
                         <span className="gv-sel-hint">
-                            Click a node on the graph to select {selectMode}
+                            Ընտրեք հանգույցը գրաֆի վրա, որպեսզի նշեք որպես {selectMode === 'start' ? 'սկիզբ' : 'վերջ'}
                         </span>
                     )}
                 </div>
@@ -279,23 +317,23 @@ export default function GraphVisualizer() {
                     />
                     {isFinished && (
                         <div className="gv-summary-overlay">
-                            <h3 className="gv-summary-title">Execution Complete</h3>
+                            <h3 className="gv-summary-title">Ավարտված է</h3>
                             <div className="gv-summary-grid">
                                 <div className="gv-summary-item">
-                                    <span className="gv-summary-label">Total Cost</span>
+                                    <span className="gv-summary-label">Ընդհանուր արժեքը</span>
                                     <span className="gv-summary-value">{finalCost}</span>
                                 </div>
                                 <div className="gv-summary-item">
-                                    <span className="gv-summary-label">Steps Taken</span>
+                                    <span className="gv-summary-label">Քայլերի քանակը</span>
                                     <span className="gv-summary-value">{steps.length}</span>
                                 </div>
                                 <div className="gv-summary-item">
-                                    <span className="gv-summary-label">Visited Nodes</span>
+                                    <span className="gv-summary-label">Այցելած հանգույցներ</span>
                                     <span className="gv-summary-value">{finalStep?.visited.size ?? 0}</span>
                                 </div>
                             </div>
                             <div className="gv-summary-path">
-                                <span className="gv-summary-label">Shortest Path Sequence:</span>
+                                <span className="gv-summary-label">Կարճագույն ուղու հաջորդականությունը:</span>
                                 <div className="gv-summary-path-val">
                                     {finalStep?.shortestPath ? (
                                         finalStep.shortestPath.map((node, idx) => (
@@ -305,7 +343,7 @@ export default function GraphVisualizer() {
                                             </span>
                                         ))
                                     ) : (
-                                        <span className="gv-path-none">No path found to target</span>
+                                        <span className="gv-path-none">Ուղի չի գտնվել</span>
                                     )}
                                 </div>
                             </div>
@@ -317,7 +355,7 @@ export default function GraphVisualizer() {
                 <div className="gv-side-panel">
                     {/* Step info */}
                     <div className="gv-step-info">
-                        <h3 className="gv-panel-title">Algorithm Log</h3>
+                        <h3 className="gv-panel-title">Ալգորիթմի մատյան</h3>
                         {step ? (
                             <div className="gv-log-entries">
                                 {steps.slice(0, currentStepIdx + 1).map((s, i) => (
@@ -332,21 +370,21 @@ export default function GraphVisualizer() {
                             </div>
                         ) : (
                             <p className="gv-log-empty">
-                                Press <strong>Play</strong> or <strong>Next</strong> to start the algorithm
+                                Սեղմեք <strong>Սկսել</strong> կամ <strong>Առաջ</strong> ալգորիթմը սկսելու համար
                             </p>
                         )}
                     </div>
 
                     {/* Distance table */}
                     <div className="gv-dist-table-wrapper">
-                        <h3 className="gv-panel-title">Distance Table</h3>
+                        <h3 className="gv-panel-title">Հեռավորությունների աղյուսակ</h3>
                         <table className="gv-dist-table">
                             <thead>
                                 <tr>
-                                    <th>Node</th>
-                                    <th>Distance</th>
-                                    <th>Via</th>
-                                    <th>Visited</th>
+                                    <th>Հանգույց</th>
+                                    <th>Հեռավորություն</th>
+                                    <th>Նախորդը</th>
+                                    <th>Այցելված</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -388,30 +426,28 @@ export default function GraphVisualizer() {
             {/* Legend */}
             <div className="gv-legend">
                 <div className="gv-legend-item">
-                    <span className="gv-lswatch gv-ls-start" /> Start
+                    <span className="gv-lswatch gv-ls-start" /> Սկիզբ
                 </div>
                 <div className="gv-legend-item">
-                    <span className="gv-lswatch gv-ls-end" /> End
+                    <span className="gv-lswatch gv-ls-end" /> Վերջ
                 </div>
                 <div className="gv-legend-item">
-                    <span className="gv-lswatch gv-ls-current" /> Current
+                    <span className="gv-lswatch gv-ls-current" /> Ընթացիկ
                 </div>
                 <div className="gv-legend-item">
-                    <span className="gv-lswatch gv-ls-visited" /> Visited
+                    <span className="gv-lswatch gv-ls-visited" /> Այցելված
                 </div>
                 <div className="gv-legend-item">
-                    <span className="gv-lswatch gv-ls-path" /> Shortest Path
+                    <span className="gv-lswatch gv-ls-path" /> Կարճագույն ուղի
                 </div>
                 <div className="gv-legend-item">
-                    <span className="gv-lswatch gv-ls-unvisited" /> Unvisited
+                    <span className="gv-lswatch gv-ls-unvisited" /> Չայցելված
                 </div>
             </div>
 
             <footer className="gv-footer">
                 <p>
-                    Dijkstra's algorithm finds the shortest path in a weighted graph. It greedily
-                    selects the nearest unvisited vertex, updates its neighbors' distances, and repeats
-                    until the target is reached.
+                    Դեյքստրայի ալգորիթմը գտնում է կարճագույն ուղին կշռված գրաֆում։ Այն ընտրում է ամենամոտ չայցելված գագաթը, թարմացնում է հարևանների հեռավորությունները և կրկնում է այնքան ժամանակ, մինչև հասնի թիրախին։
                 </p>
             </footer>
         </div>

@@ -93,7 +93,7 @@ export function dijkstraSteps(
       distances: { ...distances },
       visited: new Set(visited),
       previous: { ...previous },
-      description: `Visiting node ${currentNode} (distance = ${distances[currentNode]})`,
+      description: `Այցելություն հանգույց ${currentNode} (հեռավորություն = ${distances[currentNode]})`,
     });
 
     // If we reached the end, reconstruct the path
@@ -106,7 +106,7 @@ export function dijkstraSteps(
         visited: new Set(visited),
         previous: { ...previous },
         shortestPath: path,
-        description: `Shortest path found: ${path.join(' → ')} (total distance: ${distances[endId]})`,
+        description: `Կարճագույն ուղին գտնվել է. ${path.join(' → ')} (ընդհանուր հեռավորություն. ${distances[endId]})`,
       });
       return steps;
     }
@@ -128,7 +128,7 @@ export function dijkstraSteps(
           distances: { ...distances },
           visited: new Set(visited),
           previous: { ...previous },
-          description: `Update ${neighbor}: dist ${currentNode}(${distances[currentNode]}) + weight(${weight}) = ${newDist}`,
+          description: `Թարմացում ${neighbor}. հեռավորություն ${currentNode}(${distances[currentNode]}) + կշիռ(${weight}) = ${newDist}`,
         });
       }
     }
@@ -141,7 +141,7 @@ export function dijkstraSteps(
     distances: { ...distances },
     visited: new Set(visited),
     previous: { ...previous },
-    description: `No path found from ${startId} to ${endId}`,
+    description: `Ուղի չի գտնվել ${startId}-ից մինչև ${endId}`,
   });
 
   return steps;
@@ -172,7 +172,7 @@ export function getDefaultGraph(): Graph {
     { id: 'B', x: 320, y: 30 },
     { id: 'C', x: 560, y: 60 },
     { id: 'D', x: 50, y: 260 },
-    { id: 'E', x: 230, y: 180 },
+    { id: 'E', x: 250, y: 190 },
     { id: 'F', x: 440, y: 175 },
     { id: 'G', x: 600, y: 250 },
     { id: 'H', x: 230, y: 320 },

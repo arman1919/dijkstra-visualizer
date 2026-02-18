@@ -127,3 +127,44 @@
     font-weight: 600;
     font-style: italic;
 }
+
+/* Mobile adjustments */
+@media (max-width: 640px) {
+    .gv-summary-overlay {
+        padding: 16px;
+        margin-top: 16px;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .gv-summary-grid {
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .gv-summary-value {
+        font-size: 1.5rem;
+    }
+
+    .gv-summary-label {
+        font-size: 0.65rem;
+    }
+
+    .gv-summary-title {
+        font-size: 1.1rem;
+        margin-bottom: 16px;
+    }
+
+    .gv-summary-path {
+        padding: 12px;
+    }
+
+    .gv-summary-path-val {
+        font-size: 0.9rem;
+    }
+
+    .gv-path-node {
+        padding: 2px 8px;
+        min-width: 24px;
+    }
+}
