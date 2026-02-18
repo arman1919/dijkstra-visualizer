@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import GraphCanvas from '../GraphCanvas/GraphCanvas';
+import PseudocodePanel from './PseudocodePanel';
 import { dijkstraSteps, getDefaultGraph, generateRandomGraph } from '../../algorithms/dijkstra';
 import type { GraphNode, GraphEdge, DijkstraStep } from '../../algorithms/dijkstra';
 import './GraphVisualizer.css';
@@ -351,8 +352,11 @@ export default function GraphVisualizer() {
                     )}
                 </div>
 
-                {/* Side panel: step info + distance table */}
+                {/* Side panel: pseudocode + step info + distance table */}
                 <div className="gv-side-panel">
+                    {/* Pseudocode Panel */}
+                    <PseudocodePanel currentLine={step?.codeLine} />
+
                     {/* Step info */}
                     <div className="gv-step-info">
                         <h3 className="gv-panel-title">Ալգորիթմի մատյան</h3>

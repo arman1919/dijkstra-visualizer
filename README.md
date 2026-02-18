@@ -1,73 +1,39 @@
-# React + TypeScript + Vite
+# Դեյքստրայի ալգորիթմի վիզուալիզատոր
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Սա ինտերակտիվ վեբ հավելված է, որը նախատեսված է Դեյքստրայի ալգորիթմի (Dijkstra's Algorithm) աշխատանքը վիզուալիզացնելու համար։ Այն թույլ է տալիս քայլ առ քայլ հետևել կարճագույն ուղու որոնման գործընթացին կշռված գրաֆի վրա։
 
-Currently, two official plugins are available:
+## Հնարավորություններ
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Ինտերակտիվ գրաֆ**: Հնարավորություն տեղաշարժել հանգույցները (Drag and Drop):
+- **Քայլ առ քայլ վիզուալիզացիա**: Ալգորիթմի գործարկում քայլ առ քայլ կամ ավտոմատ նվագարկմամբ:
+- **Արագության կառավարում**: Հնարավորություն փոփոխել անիմացիայի արագությունը (դանդաղ, միջին, արագ):
+- **Պատահական գրաֆների ստեղծում**: Մեկ սեղմումով գեներացնել պատահական կառուցվածքով գրաֆներ:
+- **Սկզբնակետի և վերջնակետի ընտրություն**: Ընտրեք ցանկացած հանգույց որպես սկիզբ կամ վերջ։
+- **Մանրամասն մատյան**: Տեսնել ալգորիթմի յուրաքանչյուր քայլի նկարագրությունը:
+- **Հեռավորությունների աղյուսակ**: Իրական ժամանակում հետևել յուրաքանչյուր հանգույցի ընթացիկ հեռավորությանը սկզբնակետից:
+- **Մոբայլ ադապտիվ դիզայն**: Հավելվածը հարմարեցված է ինչպես համակարգիչների, այնպես էլ հեռախոսների համար։
 
-## React Compiler
+## Տեխնոլոգիաներ
 
-The React Compiler is currently not compatible with SWC. See [this issue](https://github.com/vitejs/vite-plugin-react/issues/428) for tracking the progress.
+- **React** 19
+- **TypeScript**
+- **Vite**
+- **Vanilla CSS** (ժամանակակից դիզայն, Glassmorphism էֆեկտներ)
 
-## Expanding the ESLint configuration
+## Ինչպես գործարկել
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. Տեղադրել կախվածությունները.
+   ```bash
+   npm install
+   ```
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+2. Գործարկել մշակման սերվերը (development server).
+   ```bash
+   npm run dev
+   ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+3. Բացել բրաուզերում `http://localhost:5173` հասցեն։
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Ալգորիթմի մասին
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Դեյքստրայի ալգորիթմը գտնում է ամենակարճ ուղին տրված հանգույցից մինչև գրաֆի մյուս բոլոր հանգույցները (կամ կոնկրետ թիրախային հանգույցը)։ Այն լայնորեն կիրառվում է քարտեզագրության, ցանցային երթուղավորման և այլ ոլորտներում։

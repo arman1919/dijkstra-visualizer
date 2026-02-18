@@ -27,6 +27,7 @@ export interface DijkstraStep {
   previous: Record<string, string | null>;
   shortestPath?: string[];
   description: string;
+  codeLine?: number;
 }
 
 /**
@@ -94,6 +95,17 @@ export function dijkstraSteps(
       visited: new Set(visited),
       previous: { ...previous },
       description: `Այցելություն հանգույց ${currentNode} (հեռավորություն = ${distances[currentNode]})`,
+      codeLine: 4,
+    });
+
+    steps.push({
+      type: 'visit',
+      currentNode,
+      distances: { ...distances },
+      visited: new Set(visited),
+      previous: { ...previous },
+      description: `Հեռացնել ${currentNode} Q-ից`,
+      codeLine: 5,
     });
 
     // If we reached the end, reconstruct the path
@@ -107,6 +119,7 @@ export function dijkstraSteps(
         previous: { ...previous },
         shortestPath: path,
         description: `Կարճագույն ուղին գտնվել է. ${path.join(' → ')} (ընդհանուր հեռավորություն. ${distances[endId]})`,
+        codeLine: 11,
       });
       return steps;
     }
@@ -129,6 +142,18 @@ export function dijkstraSteps(
           visited: new Set(visited),
           previous: { ...previous },
           description: `Թարմացում ${neighbor}. հեռավորություն ${currentNode}(${distances[currentNode]}) + կշիռ(${weight}) = ${newDist}`,
+          codeLine: 10,
+        });
+      } else {
+        steps.push({
+          type: 'update',
+          currentNode,
+          neighborNode: neighbor,
+          distances: { ...distances },
+          visited: new Set(visited),
+          previous: { ...previous },
+          description: `Հեռավորությունը ${neighbor}-ի համար չի փոխվել (${distances[neighbor]} <= ${newDist})`,
+          codeLine: 8,
         });
       }
     }
